@@ -1,72 +1,86 @@
-# README.md
+# Copilot Metrics
 
-# GitHub Copilot Metrics to BigQuery
+Collects your own GitHub Copilot usage into a local DuckDB database, then writes CSV files and a self-contained HTML report. The report focuses on output and efficiency: credits, tokens, cache use and lines changed, by session and model.
 
-This project retrieves data from the GitHub Copilot metrics API and stores the results into a BigQuery table. It is designed to run as part of a nightly cron job, ensuring that existing data in the BigQuery table is not overwritten.
+## Quick start
 
-## Project Structure
+You need [uv](https://docs.astral.sh/uv/) and, for the GitHub sources, the [GitHub CLI](https://cli.github.com/) signed in with `gh auth login`.
 
+```bash
+git clone https://github.com/eschwabe/github-copilot-metrics.git
+cd github-copilot-metrics
+uv run copilot-metrics
+open output/report.html   # macOS
 ```
-github-copilot-metrics
-├── src
-│   ├── main.py          # Entry point of the script
-│   ├── config.py        # Configuration settings and environment variable loading
-│   ├── github
-│   │   └── client.py    # GitHub API client for retrieving metrics
-│   ├── bigquery
-│   │   └── client.py    # BigQuery client for data insertion
-│   └── utils
-│       └── logging.py    # Logging utilities
-├── tests
-│   ├── __init__.py      # Marks the tests directory as a package
-│   ├── test_github_client.py  # Unit tests for GitHubClient
-│   └── test_bigquery_client.py # Unit tests for BigQueryClient
-├── requirements.txt      # Project dependencies
-├── .env.example          # Example environment variables
-└── README.md             # Project documentation
-```
-
-## Setup Instructions
-
-1. Clone the repository:
-   ```bash
-   git clone <repository-url>
-   cd github-copilot-metrics
-   ```
-
-2. Create a virtual environment and activate it:
-   ```bash
-   python -m venv venv
-   source venv/bin/activate  # On Windows use `venv\Scripts\activate`
-   ```
-
-3. Install the required dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-4. Set up your environment variables by copying `.env.example` to `.env` and filling in the necessary values.
 
 ## Usage
 
-To run the script, execute the following command:
+```
+copilot-metrics [run|collect|report] [options]
+```
+
+`run` (the default) collects and then reports. `collect` only updates the database, and `report` only rewrites the output files.
+
+| Option | Default | |
+|---|---|---|
+| `--token` | see below | GitHub token |
+| `--db` | `~/.local/share/copilot-metrics/metrics.duckdb` | Database file |
+| `--out` | `./output` | Folder for CSV and HTML files |
+| `--since` | 30 days ago | First day of billing data to fetch, up to 24 months back |
+| `--copilot-home` | `~/.copilot` | Copilot CLI folder |
+
+The exit code is 1 if any source failed. The other sources are still collected.
+
+### Token
+
+The first one found is used: `--token`, `COPILOT_METRICS_TOKEN`, `GH_TOKEN`, `GITHUB_TOKEN`, then `gh auth token`. The tool never saves or prints it. Avoid `--token` on shared computers, because it ends up in your shell history.
+
+## What it can collect
+
+| Source | Provides | Limits |
+|---|---|---|
+| Copilot CLI logs | Credits, tokens, cache use, lines changed and API time per session | Only CLI sessions on this computer |
+| Copilot allowance | Credits used this month across all Copilot use | Undocumented GitHub endpoint that may change; no history, so the trend builds up from your own runs |
+| [AI credit billing](https://docs.github.com/en/rest/billing/usage) | Daily credits, cost and tokens by model | Only plans you pay for yourself, not Business or Enterprise seats; token counts start around December 1, 2026 |
+
+Billing needs the `user` scope. To add it to your `gh` token:
+
 ```bash
-python src/main.py
+gh auth refresh -h github.com -s user
 ```
 
-This will retrieve the metrics from the GitHub Copilot API and insert them into the specified BigQuery table.
+GitHub's [Copilot usage metrics API](https://docs.github.com/en/rest/copilot/copilot-usage-metrics) has more detail, such as acceptance rates, but it is limited to organization and enterprise owners and people they authorize.
 
-## Cron Job Setup
+The billing source has been tested only against responses built from GitHub's documentation, not a live paid plan.
 
-To run the script nightly, you can set up a cron job. Open your crontab with:
+## Output
+
+- `report.html`
+- `sessions.csv`, `session_models.csv`, `quota_snapshots.csv`
+- `billing_daily.csv`, when there is billing data
+
+You can also query the database directly:
+
 ```bash
-crontab -e
-```
-And add the following line to run the script at midnight:
-```
-0 0 * * * /path/to/your/venv/bin/python /path/to/github-copilot-metrics/src/main.py
+duckdb ~/.local/share/copilot-metrics/metrics.duckdb "SELECT * FROM cli_sessions"
 ```
 
-## License
+## Privacy
 
-This project is licensed under the MIT License. See the LICENSE file for details.
+Everything stays on your computer; the only network requests go to `api.github.com`. Prompts, responses and tool output are never saved. The database, CSV files and report do contain your GitHub username and project names, so check them before sharing.
+
+## Run it daily
+
+GitHub gives no allowance history, so a daily run builds the trend. For example, with `crontab -e`:
+
+```
+0 9 * * * cd /path/to/github-copilot-metrics && /path/to/uv run copilot-metrics
+```
+
+Cron has a short `PATH`, so it may not find `gh`. If the GitHub sources are skipped, add a line such as `PATH=/opt/homebrew/bin:/usr/bin:/bin` above the entry.
+
+## Development
+
+```bash
+uv run pytest
+```
