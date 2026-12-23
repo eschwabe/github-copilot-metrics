@@ -1,0 +1,9 @@
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+GITHUB_API_TOKEN = os.getenv("GITHUB_API_TOKEN")
+BIGQUERY_PROJECT_ID = os.getenv("BIGQUERY_PROJECT_ID")
+BIGQUERY_DATASET_ID = os.getenv("BIGQUERY_DATASET_ID")
+BIGQUERY_TABLE_ID = os.getenv("BIGQUERY_TABLE_ID")
