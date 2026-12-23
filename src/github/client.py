@@ -1,16 +1,16 @@
 import requests
-from config import GITHUB_API_URL, GITHUB_TOKEN
 
 class GitHubClient:
-    def __init__(self, org):
+    def __init__(self, org, token, api_url="https://api.github.com"):
         self.org = org
+        self.api_url = api_url
         self.headers = {
-            'Authorization': f'token {GITHUB_TOKEN}',
+            'Authorization': f'token {token}',
             'Accept': 'application/vnd.github.v3+json'
         }
 
     def get_metrics(self):
-        url = f"{GITHUB_API_URL}/orgs/{self.org}/copilot/metrics"
+        url = f"{self.api_url}/orgs/{self.org}/copilot/metrics"
         response = requests.get(url, headers=self.headers)
         response.raise_for_status()
         return response.json()
