@@ -11,8 +11,9 @@ Guidance for coding agents working in this repository.
 ```bash
 uv run pytest                          # all tests; they run offline
 uv run pytest tests/test_report.py     # one file
-uv run copilot-metrics --db /tmp/m.duckdb --out /tmp/out   # full run without touching the real database
 ```
+
+A real run, `uv run copilot-metrics`, reads the user's `~/.copilot` logs and calls the GitHub API with their token, even when `--db` and `--out` point elsewhere. Use the tests to check changes, and ask before doing a real run.
 
 ## Layout
 
