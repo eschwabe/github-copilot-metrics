@@ -84,3 +84,7 @@ Cron has a short `PATH`, so it may not find `gh`. If the GitHub sources are skip
 ```bash
 uv run pytest
 ```
+
+## License
+
+[MIT](LICENSE)

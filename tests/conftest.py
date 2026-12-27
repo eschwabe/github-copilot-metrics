@@ -6,6 +6,8 @@ from copilot_metrics import auth, github
 
 SECRET = "ghp_do_not_leak"
 PROMPT = "my private prompt"
+REPLY = "my private reply"
+TOOL_OUTPUT = "my private tool output"
 
 
 class Response:
@@ -72,6 +74,9 @@ def shutdown(credits=10, added=30, models=("model-a",)):
 
 
 MESSAGE = {"type": "user.message", "timestamp": "2026-12-05T10:01:00.000Z", "data": {"content": PROMPT}}
+ASSISTANT = {"type": "assistant.message", "timestamp": "2026-12-05T10:02:00.000Z", "data": {"content": REPLY}}
+TOOL = {"type": "tool.execution_complete", "timestamp": "2026-12-05T10:03:00.000Z",
+        "data": {"result": {"content": TOOL_OUTPUT}}}
 
 
 @pytest.fixture

@@ -3,7 +3,8 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 import requests
-from conftest import MESSAGE, PROMPT, SECRET, Response, quota, shutdown, start
+from conftest import (ASSISTANT, MESSAGE, PROMPT, REPLY, SECRET, TOOL, TOOL_OUTPUT, Response, quota,
+                      shutdown, start)
 
 from copilot_metrics.cli import main
 from copilot_metrics.store import Store
@@ -38,7 +39,7 @@ def days_ago(n):
 
 
 def test_enterprise_run_twice(run, api, home, tmp_path, capsys):
-    home("s1", start(), MESSAGE, shutdown())
+    home("s1", start(), MESSAGE, ASSISTANT, TOOL, shutdown())
     api.routes[QUOTA] = quota()
     assert run() == 0 and run() == 0
     assert [path for path, _ in api.calls] == [QUOTA, QUOTA]  # billing is never requested
@@ -52,7 +53,7 @@ def test_enterprise_run_twice(run, api, home, tmp_path, capsys):
 
     printed = capsys.readouterr()
     saved = b"".join(p.read_bytes() for p in [tmp_path / "m.duckdb", *(tmp_path / "out").iterdir()])
-    for private in (SECRET, PROMPT):
+    for private in (SECRET, PROMPT, REPLY, TOOL_OUTPUT):
         assert private not in printed.out + printed.err
         assert private.encode() not in saved
 
